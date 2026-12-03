@@ -121,7 +121,7 @@ function driverSource(
   return `
 from pathlib import Path
 from pytamaro_js_ffi import set_active_cell
-from sys import stderr, stdout
+from sys import argv, stderr, stdout
 import atexit
 import ast
 import linecache
@@ -153,6 +153,7 @@ def main():
   try:
     globals_dict = {"__name__": "__main__"}
     ${scriptFileName === undefined ? '' : 'globals_dict["__file__"] = ' + JSON.stringify(scriptFileName)}
+    sys.argv[0] = globals_dict.get("__file__", "")
     for path in Path(".").rglob("*.py"):
         try:
             text = path.read_text()
@@ -167,6 +168,7 @@ def main():
         # the cache (and, by the time the traceback is printed, the files are gone).
         linecache.cache[str(path)] = entry
         linecache.cache[str(path.resolve())] = entry
+
     def run_single_cell(filename):
         source = Path(filename).read_text()
         if ${pythonMode === 'eval-last-expr' ? 'True' : 'False'}:
