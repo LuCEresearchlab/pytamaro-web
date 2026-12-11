@@ -3,8 +3,6 @@
  * workspace: turning them into a folder forest, and back.
  */
 
-import { DragEvent } from 'react';
-
 /**
  * What the inline name input is currently editing, if anything.
  */
@@ -13,7 +11,18 @@ export type TreeEdit =
   | { mode: 'rename'; path: string }
   | null;
 
-export const FOLDER_PREFIX = 'dir:';
+const FOLDER_PREFIX = 'dir:';
+
+export function folderItemId(path: string): string {
+  return `${FOLDER_PREFIX}${path}`;
+}
+
+/** The folder `itemId` refers to, or null if it is not a folder's id. */
+export function folderPathOf(itemId: string): string | null {
+  return itemId.startsWith(FOLDER_PREFIX)
+    ? itemId.slice(FOLDER_PREFIX.length)
+    : null;
+}
 
 export type FileTreeNode =
   | { type: 'file'; name: string; path: string }
@@ -81,7 +90,7 @@ export function folderItems(nodes: readonly FileTreeNode[]): FolderNode[] {
 }
 
 export function folderItemIds(nodes: readonly FileTreeNode[]): string[] {
-  return folderItems(nodes).map((folder) => `${FOLDER_PREFIX}${folder.path}`);
+  return folderItems(nodes).map((folder) => folderItemId(folder.path));
 }
 
 export function joinPath(parent: string, name: string): string {
@@ -94,25 +103,4 @@ export function joinPath(parent: string, name: string): string {
 export function parentPath(path: string): string {
   const index = path.lastIndexOf('/');
   return index === -1 ? '' : path.slice(0, index);
-}
-
-/**
- * Whether a drag carries files from the user's device (and not, say, text).
- */
-export function isFileDrag(event: DragEvent<HTMLElement>): boolean {
-  return Array.from(event.dataTransfer.types).includes('Files');
-}
-
-/**
- * The folder a drag is currently over. Folder rows are marked with their own
- * path, file rows with the path of their parent folder, so dropping onto a
- * file uploads next to it. Anywhere else means the workspace root ('').
- */
-export function dropFolderOf(target: EventTarget): string {
-  if (!(target instanceof Element)) {
-    return '';
-  }
-  return (
-    target.closest<HTMLElement>('[data-drop-folder]')?.dataset.dropFolder ?? ''
-  );
 }

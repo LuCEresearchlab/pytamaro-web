@@ -1,10 +1,6 @@
 {
     "resizeOutput": "Ridimensiona output",
-    "renameFolder": "Rinomina cartella",
     "addFolder": "Nuova cartella",
-    "deleteFolderAreYouSure": "Eliminare la cartella?",
-    "deleteFolderWarning": "Vuoi davvero eliminare la cartella {{name}} e tutto il suo contenuto? Questa azione non può essere annullata.",
-    "deleteFolder": "Elimina cartella",
     "addEmptyFile": "Nuovo file",
     "addFileFromDevice": "Aggiungi un nuovo file dal dispositivo",
     "downloadFilesAsZip": "Scarica tutti i file come ZIP",
@@ -33,14 +29,27 @@
     "viewAsBytes": "Visualizza byte",
     "viewAsText": "Visualizza come testo",
     "downloadFile": "Scarica file",
-    "renameFile": "Rinomina file",
-    "deleteFile": "Elimina file",
-    "fileName": "Nome del file",
-    "folderName": "Nome della cartella",
-    "fileNameEmpty": "Il nome del file non può essere vuoto.",
-    "fileNameUnavailable": "Questo nome del file non è disponibile.",
-    "deleteFileAreYouSure": "Eliminare il file?",
-    "deleteFileWarning": "Vuoi davvero eliminare {{name}}? Questa azione non può essere annullata.",
+    "rename": {
+        "generic": "Rinomina",
+        "file": "Rinomina file",
+        "folder": "Rinomina cartella"
+    },
+    "delete": {
+        "file": "Elimina file",
+        "folder": "Elimina cartella",
+        "confirm": {
+            "title": "Eliminare questo elemento?",
+            "warning": "Vuoi davvero eliminare {{name}}? Questa azione non può essere annullata."
+        }
+    },
+    "name": {
+        "file": "Nome del file",
+        "folder": "Nome della cartella",
+        "error": {
+            "empty": "Il nome del file non può essere vuoto.",
+            "unavailable": "Questo nome del file non è disponibile."
+        }
+    },
     "resetIde": "Reset IDE",
     "resetIdeWarning": "Stai per resettare l'IDE allo stato iniziale: verranno eliminati tutti i file e tutto il codice che hai scritto. $t(common:resetCannotBeUndone)",
     "resetIdeConfirm": "OK, cancella i miei file",
@@ -52,7 +61,11 @@
         "installationFailed": "Impossibile installare la libreria selezionata."
     },
     "move": {
-        "action": "Sposta",
+        "action": {
+            "generic": "Sposta",
+            "file": "Sposta file",
+            "folder": "Sposta cartella"
+        },
         "title": "Sposta {{source}}",
         "description": "Seleziona la destinazione:",
         "root": "Cartella principale",

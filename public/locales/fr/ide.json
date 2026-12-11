@@ -1,10 +1,6 @@
 {
     "resizeOutput": "Redimensionner la sortie",
-    "renameFolder": "Renommer le dossier",
     "addFolder": "Nouveau dossier",
-    "deleteFolderAreYouSure": "Supprimer le dossier ?",
-    "deleteFolderWarning": "Voulez-vous vraiment supprimer le dossier {{name}} et tout son contenu ? Cette action est irréversible.",
-    "deleteFolder": "Supprimer le dossier",
     "addEmptyFile": "Nouveau fichier",
     "addFileFromDevice": "Ajouter un nouveau fichier depuis l'appareil",
     "downloadFilesAsZip": "Télécharger tous les fichiers en ZIP",
@@ -33,14 +29,27 @@
     "viewAsBytes": "Voir les octets",
     "viewAsText": "Voir comme texte",
     "downloadFile": "Télécharger le fichier",
-    "renameFile": "Renommer le fichier",
-    "deleteFile": "Supprimer le fichier",
-    "fileName": "Nom du fichier",
-    "folderName": "Nom du dossier",
-    "fileNameEmpty": "Le nom du fichier ne peut pas être vide.",
-    "fileNameUnavailable": "Ce nom de fichier n'est pas disponible.",
-    "deleteFileAreYouSure": "Supprimer le fichier ?",
-    "deleteFileWarning": "Voulez-vous vraiment supprimer {{name}} ? Cette action est irréversible.",
+    "rename": {
+        "generic": "Renommer",
+        "file": "Renommer le fichier",
+        "folder": "Renommer le dossier"
+    },
+    "delete": {
+        "file": "Supprimer le fichier",
+        "folder": "Supprimer le dossier",
+        "confirm": {
+            "title": "Supprimer cet élément?",
+            "warning": "Voulez-vous vraiment supprimer {{name}} ? Cette action est irréversible."
+        }
+    },
+    "name": {
+        "file": "Nom du fichier",
+        "folder": "Nom du dossier",
+        "error": {
+            "empty": "Le nom du fichier ne peut pas être vide.",
+            "unavailable": "Ce nom de fichier n'est pas disponible."
+        }
+    },
     "resetIde": "Réinitialiser l'IDE",
     "resetIdeWarning": "Vous êtes sur le point de réinitialiser l'IDE à son état initial : cela supprimera tous les fichiers et tout le code que vous avez écrit. $t(common:resetCannotBeUndone)",
     "resetIdeConfirm": "OK, supprimer mes fichiers",
@@ -52,7 +61,11 @@
         "installationFailed": "Impossible d'installer la bibliothèque sélectionnée."
     },
     "move": {
-        "action": "Déplacer",
+        "action": {
+            "generic": "Déplacer",
+            "file": "Déplacer le fichier",
+            "folder": "Déplacer le dossier"
+        },
         "title": "Déplacer {{source}}",
         "description": "Sélectionnez la destination :",
         "root": "Dossier racine",

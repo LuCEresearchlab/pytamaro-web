@@ -1,18 +1,10 @@
-import {
-  Archive,
-  CreateNewFolderOutlined,
-  Folder,
-  NoteAddOutlined,
-  Unarchive,
-  UploadFileOutlined,
-} from '@mui/icons-material';
-import { Box, IconButton, Stack, Tooltip } from '@mui/material';
+import { Folder } from '@mui/icons-material';
+import { Box, Stack } from '@mui/material';
 import { SimpleTreeView } from '@mui/x-tree-view/SimpleTreeView';
 import { TreeItem } from '@mui/x-tree-view/TreeItem';
 import { useConfirm } from 'material-ui-confirm';
 import {
-  ChangeEvent,
-  DragEvent,
+  MouseEvent,
   ReactNode,
   useContext,
   useEffect,
@@ -22,15 +14,18 @@ import {
 } from 'react';
 import { ExecutorContext } from '../../../src/execution/executorContext';
 import useLocalTranslation from '../../../src/localStorage/useLocalTranslation';
-import SidebarTitle from '../../sidebar/SidebarTitle';
-import { fileIcon, InlineNameInput } from './InlineNameInput';
-import TreeNodeRow, { RowLabel } from './treeNodeRow';
+import { fileIcon } from './FileTreeIcons';
+import FileTreeMenu, { type MenuTarget } from './FileTreeMenu';
+import FileTreeMoveDialog, { type MoveTarget } from './FileTreeMoveDialog';
+import FileTreeRow from './FileTreeRow';
+import FileTreeToolbar from './FileTreeToolbar';
+import InlineNameInput from './InlineNameInput';
+import useFileDropzone from './useFileDropzone';
 import {
   buildFileForest,
-  dropFolderOf,
-  FOLDER_PREFIX,
+  folderItemId,
   folderItemIds,
-  isFileDrag,
+  folderPathOf,
   joinPath,
   parentPath,
   TreeEdit,
@@ -62,13 +57,14 @@ export type IdeFileManagerProps = {
   onUploadZip: () => void;
 };
 
+function suppressContextMenu(event: MouseEvent): void {
+  event.preventDefault();
+}
+
 /**
  * The file manager sidebar of the IDE. Files and folders can be created at the
  * root through the header buttons or inside any folder (through its hover
- * actions). Files from the user's device can be dragged onto the tree: dropping
- * on a folder (or on a file inside it) uploads into that folder, dropping
- * anywhere else uploads into the root. The header also downloads the workspace
- * as a zip archive and imports one.
+ * actions).
  */
 export default function IdeFileManager({
   fileNames,
@@ -90,16 +86,14 @@ export default function IdeFileManager({
 }: IdeFileManagerProps) {
   const { t } = useLocalTranslation(['ide', 'common']);
   const confirm = useConfirm();
-  const [edit, setEdit] = useState<TreeEdit>(null);
-  /** The name currently typed into the inline input, for the row's icon. */
-  const [draftName, setDraftName] = useState('');
+  const [edit, setEdit] = useState<TreeEdit | null>(null);
+  // The name currently typed into the inline input, for the row's icon.
+  const [draftName, setDraftName] = useState<string>('');
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
-  /** The folder that files are being dragged over; null if there is no drag. */
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
-  /** The file picker input, shared by all upload buttons. */
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  /** The folder into which the files chosen through the picker are uploaded. */
-  const uploadFolderRef = useRef('');
+  // The row whose actions menu is open, null when it is closed.
+  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
+  // The one move dialog's target, null when the dialog is closed.
+  const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);
 
   // Do not allow to edit the project workspace while we're running code.
   const { executorState } = useContext(ExecutorContext);
@@ -110,6 +104,9 @@ export default function IdeFileManager({
     [executorState],
   );
 
+  const dropZone = useFileDropzone(onUploadFiles);
+  const { dropTarget } = dropZone;
+
   const forest = useMemo(
     () => buildFileForest(fileNames, folderNames),
     [fileNames, folderNames],
@@ -119,6 +116,7 @@ export default function IdeFileManager({
     () => new Set(binaryFileNames),
     [binaryFileNames],
   );
+  const expandedSet = useMemo(() => new Set(expandedItems), [expandedItems]);
 
   // A folder is expanded when it first appears (e.g., as soon as the first
   // file inside it exists). Later changes to the tree must not touch folders
@@ -129,30 +127,41 @@ export default function IdeFileManager({
     const appeared = folderIds.filter((itemId) => !known.has(itemId));
     knownFoldersRef.current = new Set(folderIds);
     if (appeared.length > 0) {
-      setExpandedItems((previous) => [
-        ...previous,
-        ...appeared.filter((itemId) => !previous.includes(itemId)),
-      ]);
+      setExpandedItems((previous) => {
+        const alreadyOpen = new Set(previous);
+        const toOpen = appeared.filter((itemId) => !alreadyOpen.has(itemId));
+        return toOpen.length === 0 ? previous : [...previous, ...toOpen];
+      });
     }
   }, [folderIds]);
 
   const startCreate = (kind: 'file' | 'folder', parent: string) => {
     if (parent.length > 0) {
-      const itemId = `${FOLDER_PREFIX}${parent}`;
+      const itemId = folderItemId(parent);
       setExpandedItems((previous) =>
         previous.includes(itemId) ? previous : [...previous, itemId],
       );
     }
+    setMenuTarget(null);
     setDraftName('');
     setEdit({ mode: 'create', kind, parent });
   };
 
+  const openMenu = (anchor: HTMLElement, path: string, isFolder: boolean) => {
+    // Clicking the same anchor twice closes the menu instead of reopening it.
+    setMenuTarget(
+      menuTarget?.anchor === anchor ? null : { anchor, path, isFolder },
+    );
+  };
+
+  const closeMenu = () => setMenuTarget(null);
+
   const askDelete = (path: string, isFolder: boolean) => {
-    const prefix = isFolder ? 'deleteFolder' : 'deleteFile';
+    closeMenu();
     confirm({
-      title: t(`${prefix}AreYouSure`),
-      description: t(`${prefix}Warning`, { name: path }),
-      confirmationText: t(prefix),
+      title: t('delete.confirm.title'),
+      description: t('delete.confirm.warning', { name: path }),
+      confirmationText: t(isFolder ? 'delete.folder' : 'delete.file'),
       cancellationText: t('common:confirmCancel'),
     }).then(({ confirmed }) => {
       if (confirmed) {
@@ -161,74 +170,15 @@ export default function IdeFileManager({
     });
   };
 
-  const handleDragOver = (event: DragEvent<HTMLElement>) => {
-    if (!isFileDrag(event)) {
-      return;
-    }
-    // Allows dropping here; also fires repeatedly, which keeps the highlight
-    // correct while the pointer moves between rows.
-    event.preventDefault();
-    const transfer = event.dataTransfer;
-    transfer.dropEffect = 'copy';
-    setDropTarget(dropFolderOf(event.target));
-  };
-
-  const handleDragLeave = (event: DragEvent<HTMLElement>) => {
-    // Moving between child elements also fires dragleave; only react when the
-    // pointer actually leaves the drop zone.
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      setDropTarget(null);
-    }
-  };
-
-  /** Uploads the files into `folder`, ignoring empty selections. */
-  const uploadFiles = (files: File[], folder: string) => {
-    if (files.length > 0) {
-      onUploadFiles(files, folder);
-    }
-  };
-
-  const handleDrop = (event: DragEvent<HTMLElement>) => {
-    if (!isFileDrag(event)) {
-      return;
-    }
-    event.preventDefault();
-    const folder = dropFolderOf(event.target);
-    setDropTarget(null);
-    // Read the items synchronously; the DataTransfer is emptied after the
-    // event. Dropped directories are skipped, only plain files are uploaded.
-    const files = Array.from(event.dataTransfer.items)
-      .filter(
-        (item) =>
-          item.kind === 'file' && item.webkitGetAsEntry()?.isDirectory !== true,
-      )
-      .map((item) => item.getAsFile())
-      .filter((file): file is File => file !== null);
-    uploadFiles(files, folder);
-  };
-
-  const pickFiles = (folder: string) => {
-    uploadFolderRef.current = folder;
-    fileInputRef.current?.click();
-  };
-
-  const handleFilesChosen = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const files = Array.from(input.files ?? []);
-    // Reset so that choosing the same file again still triggers a change.
-    input.value = '';
-    uploadFiles(files, uploadFolderRef.current);
-  };
-
   const renderCreateRow = (kind: 'file' | 'folder', parent: string) => (
     <TreeItem
       key={`__new-${kind}__`}
       itemId={`__new-${kind}__:${parent}`}
       slots={{ icon: kind === 'file' ? fileIcon(draftName, false) : Folder }}
       label={
-        <RowLabel actionCount={0}>
+        <Stack sx={{ width: '100%' }} onClick={(e) => e.stopPropagation()}>
           <InlineNameInput
-            placeholder={t(kind === 'file' ? 'fileName' : 'folderName')}
+            placeholder={t(kind === 'file' ? 'name.file' : 'name.folder')}
             onNameChange={setDraftName}
             onSubmit={(name) => {
               const created = (kind === 'file' ? onAddFile : onAddFolder)(
@@ -241,7 +191,7 @@ export default function IdeFileManager({
             }}
             onCancel={() => setEdit(null)}
           />
-        </RowLabel>
+        </Stack>
       }
     />
   );
@@ -253,21 +203,42 @@ export default function IdeFileManager({
       : null;
 
   const onStartRename = (path: string) => {
+    closeMenu();
     setDraftName(path);
     setEdit({ mode: 'rename', path });
   };
 
+  const startMove = (path: string, isFolder: boolean) => {
+    closeMenu();
+    // Open the move dialog
+    setMoveTarget({ path, isFolder });
+  };
+
+  const renameAndEndEdit = (
+    oldPath: string,
+    newPath: string,
+    isFolder: boolean,
+  ): boolean => {
+    const renamed = isFolder
+      ? onRenameFolder(oldPath, newPath)
+      : onRenameFile(oldPath, newPath);
+    if (renamed) {
+      setEdit(null);
+      setMoveTarget(null);
+    }
+    return renamed;
+  };
+
   const [selectedFolder, setSelectedFolder] = useState('');
   useEffect(() => {
-    if (activeFile.startsWith(FOLDER_PREFIX)) {
-      setSelectedFolder(activeFile);
-    } else {
-      setSelectedFolder(parentPath(activeFile));
-    }
+    // Selecting a folder highlights its own id.
+    // For highlighted files, we select their parent.
+    setSelectedFolder(folderPathOf(activeFile) ?? parentPath(activeFile));
   }, [activeFile]);
 
   return (
     <Box
+      onContextMenu={suppressContextMenu}
       sx={{
         display: 'flex',
         flexDirection: 'column',
@@ -276,83 +247,23 @@ export default function IdeFileManager({
         paddingX: 1,
       }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 0.5,
-          paddingX: 1,
-          paddingTop: 1,
-        }}
-      >
-        <SidebarTitle sx={{ paddingBottom: 0 }}>
-          {t('fileManager')}
-        </SidebarTitle>
-        <Stack direction='row' sx={{ flexWrap: 'wrap' }}>
-          <Tooltip arrow title={t('addEmptyFile')}>
-            <IconButton
-              size='small'
-              aria-label={t('addEmptyFile')}
-              disabled={workspaceActionsDisabled}
-              onClick={() => startCreate('file', selectedFolder)}
-              data-testid='new-file-button'
-            >
-              <NoteAddOutlined fontSize='small' />
-            </IconButton>
-          </Tooltip>
-          <Tooltip arrow title={t('addFileFromDevice')}>
-            <IconButton
-              size='small'
-              aria-label={t('addFileFromDevice')}
-              disabled={workspaceActionsDisabled}
-              onClick={() => pickFiles(selectedFolder)}
-              data-testid='upload-file-button'
-            >
-              <UploadFileOutlined fontSize='small' />
-            </IconButton>
-          </Tooltip>
-          <Tooltip arrow title={t('addFolder')}>
-            <IconButton
-              size='small'
-              aria-label={t('addFolder')}
-              disabled={workspaceActionsDisabled}
-              onClick={() => startCreate('folder', selectedFolder)}
-              data-testid='new-folder-button'
-            >
-              <CreateNewFolderOutlined fontSize='small' />
-            </IconButton>
-          </Tooltip>
-          <Tooltip arrow title={t('downloadFilesAsZip')}>
-            <IconButton
-              size='small'
-              aria-label={t('downloadFilesAsZip')}
-              disabled={workspaceActionsDisabled}
-              onClick={onDownloadZip}
-            >
-              <Archive fontSize='small' />
-            </IconButton>
-          </Tooltip>
-          <Tooltip arrow title={t('uploadFilesFromZip')}>
-            <IconButton
-              size='small'
-              aria-label={t('uploadFilesFromZip')}
-              disabled={workspaceActionsDisabled}
-              onClick={onUploadZip}
-            >
-              <Unarchive fontSize='small' />
-            </IconButton>
-          </Tooltip>
-        </Stack>
-      </Box>
+      <FileTreeToolbar
+        selectedFolder={selectedFolder}
+        disabled={workspaceActionsDisabled}
+        onCreateFile={(parent) => startCreate('file', parent)}
+        onCreateFolder={(parent) => startCreate('folder', parent)}
+        onPickFiles={dropZone.pickFiles}
+        onDownloadZip={onDownloadZip}
+        onUploadZip={onUploadZip}
+      />
       {loaded && (
         <Box
           data-testid='file-tree-dropzone'
-          onDragEnter={handleDragOver}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
+          onContextMenu={suppressContextMenu}
+          onDragEnter={dropZone.dragEvents.onDragEnter}
+          onDragOver={dropZone.dragEvents.onDragOver}
+          onDragLeave={dropZone.dragEvents.onDragLeave}
+          onDrop={dropZone.dragEvents.onDrop}
           onClick={() => setSelectedFolder('')}
           sx={{
             flex: 1,
@@ -374,37 +285,31 @@ export default function IdeFileManager({
               if (itemId === null) {
                 return;
               }
-              if (itemId.startsWith(FOLDER_PREFIX)) {
-                setSelectedFolder(itemId.substring(FOLDER_PREFIX.length));
-              } else {
+              const folder = folderPathOf(itemId);
+              if (folder === null) {
                 onOpenFile(itemId);
+              } else {
+                setSelectedFolder(folder);
               }
               e?.stopPropagation();
             }}
             data-testid='file-tree'
           >
             {forest.map((node) => (
-              <TreeNodeRow
-                key={
-                  node.type === 'file'
-                    ? node.path
-                    : `${FOLDER_PREFIX}${node.path}`
-                }
+              <FileTreeRow
+                key={node.type === 'file' ? node.path : folderItemId(node.path)}
                 node={node}
-                forest={forest}
                 binaryFiles={binaryFiles}
                 edit={edit}
                 draftName={draftName}
+                menuTarget={menuTarget}
                 onDraftNameChange={setDraftName}
-                onStartRename={onStartRename}
                 onClearEdit={() => setEdit(null)}
-                onRenameFile={onRenameFile}
-                onRenameFolder={onRenameFolder}
-                onDelete={askDelete}
-                onDownloadFile={onDownloadFile}
+                onRename={renameAndEndEdit}
+                onOpenMenu={openMenu}
                 onOpenFile={onOpenFile}
-                workspaceActionsDisabled={workspaceActionsDisabled}
-                expandedItems={expandedItems}
+                disabled={workspaceActionsDisabled}
+                expandedItems={expandedSet}
                 dropTarget={dropTarget}
                 createRowFor={createRowFor}
               />
@@ -413,12 +318,29 @@ export default function IdeFileManager({
           </SimpleTreeView>
         </Box>
       )}
+      <FileTreeMenu
+        target={menuTarget}
+        onCloseMenu={closeMenu}
+        onDownload={onDownloadFile}
+        onStartRename={onStartRename}
+        onStartCreate={startCreate}
+        onStartMove={startMove}
+        onDelete={askDelete}
+        workspaceActionsDisabled={workspaceActionsDisabled}
+      />
+      <FileTreeMoveDialog
+        target={moveTarget}
+        onClose={() => setMoveTarget(null)}
+        forest={forest}
+        onMove={renameAndEndEdit}
+        disabled={workspaceActionsDisabled}
+      />
       <input
-        ref={fileInputRef}
+        ref={dropZone.fileInputRef}
         type='file'
         multiple
         hidden
-        onChange={handleFilesChosen}
+        onChange={dropZone.onFilesChosen}
       />
     </Box>
   );

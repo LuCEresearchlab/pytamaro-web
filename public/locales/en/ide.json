@@ -1,10 +1,6 @@
 {
     "resizeOutput": "Resize output",
-    "renameFolder": "Rename folder",
     "addFolder": "New folder",
-    "deleteFolderAreYouSure": "Delete folder?",
-    "deleteFolderWarning": "Are you sure you want to delete the folder {{name}} and everything in it? This cannot be undone.",
-    "deleteFolder": "Delete folder",
     "addEmptyFile": "New file",
     "addFileFromDevice": "Add new file from device",
     "downloadFilesAsZip": "Download all files as ZIP",
@@ -33,14 +29,27 @@
     "viewAsBytes": "View bytes",
     "viewAsText": "View as text",
     "downloadFile": "Download file",
-    "renameFile": "Rename file",
-    "deleteFile": "Delete file",
-    "fileName": "File name",
-    "folderName": "Folder name",
-    "fileNameEmpty": "The file name cannot be empty.",
-    "fileNameUnavailable": "This file name is not available.",
-    "deleteFileAreYouSure": "Delete file?",
-    "deleteFileWarning": "Are you sure you want to delete {{name}}? This cannot be undone.",
+    "rename": {
+        "generic": "Rename",
+        "file": "Rename file",
+        "folder": "Rename folder"
+    },
+    "delete": {
+        "file": "Delete file",
+        "folder": "Delete folder",
+        "confirm": {
+            "title": "Delete this item?",
+            "warning": "Are you sure you want to delete {{name}}? This cannot be undone."
+        }
+    },
+    "name": {
+        "file": "File name",
+        "folder": "Folder name",
+        "error": {
+            "empty": "The file name cannot be empty.",
+            "unavailable": "This file name is not available."
+        }
+    },
     "resetIde": "Reset IDE",
     "resetIdeWarning": "You are about to reset the IDE to its initial state: this will delete all the files and code you have written. $t(common:resetCannotBeUndone)",
     "resetIdeConfirm": "OK, delete my files",
@@ -52,7 +61,11 @@
         "installationFailed": "Could not install the selected library."
     },
     "move": {
-        "action": "Move",
+        "action": {
+            "generic": "Move",
+            "file": "Move file",
+            "folder": "Move folder"
+        },
         "title": "Move {{source}}",
         "description": "Select the destination:",
         "root": "Root folder",

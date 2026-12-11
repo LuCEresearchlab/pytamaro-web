@@ -1,10 +1,6 @@
 {
     "resizeOutput": "Ausgabegröße ändern",
-    "renameFolder": "Ordner umbenennen",
     "addFolder": "Neuer Ordner",
-    "deleteFolderAreYouSure": "Ordner löschen?",
-    "deleteFolderWarning": "Möchtest Du den Ordner {{name}} und seinen gesamten Inhalt wirklich löschen? Dies kann nicht rückgängig gemacht werden.",
-    "deleteFolder": "Ordner löschen",
     "addEmptyFile": "Neue Datei",
     "addFileFromDevice": "Neue Datei vom Gerät hinzufügen",
     "downloadFilesAsZip": "Alle Dateien als ZIP herunterladen",
@@ -33,14 +29,27 @@
     "viewAsBytes": "Bytes anzeigen",
     "viewAsText": "Als Text anzeigen",
     "downloadFile": "Datei herunterladen",
-    "renameFile": "Datei umbenennen",
-    "deleteFile": "Datei löschen",
-    "fileName": "Dateiname",
-    "folderName": "Ordnername",
-    "fileNameEmpty": "Der Dateiname darf nicht leer sein.",
-    "fileNameUnavailable": "Dieser Dateiname ist nicht verfügbar.",
-    "deleteFileAreYouSure": "Datei löschen?",
-    "deleteFileWarning": "Möchtest Du {{name}} wirklich löschen? Dies kann nicht rückgängig gemacht werden.",
+    "rename": {
+        "generic": "Umbenennen",
+        "file": "Datei umbenennen",
+        "folder": "Ordner umbenennen"
+    },
+    "delete": {
+        "file": "Datei löschen",
+        "folder": "Ordner löschen",
+        "confirm": {
+            "title": "Dieses Element löschen?",
+            "warning": "Möchtest Du {{name}} wirklich löschen? Dies kann nicht rückgängig gemacht werden."
+        }
+    },
+    "name": {
+        "file": "Dateiname",
+        "folder": "Ordnername",
+        "error": {
+            "empty": "Der Dateiname darf nicht leer sein.",
+            "unavailable": "Dieser Dateiname ist nicht verfügbar."
+        }
+    },
     "resetIde": "IDE zurücksetzen",
     "resetIdeWarning": "Du bist dabei, die IDE auf ihren Ausgangszustand zurückzusetzen: Dabei werden alle Dateien und der gesamte von Dir geschriebene Code gelöscht. $t(common:resetCannotBeUndone)",
     "resetIdeConfirm": "OK, meine Dateien löschen",
@@ -52,7 +61,11 @@
         "installationFailed": "Die ausgewählte Bibliothek konnte nicht installiert werden."
     },
     "move": {
-        "action": "Verschieben",
+        "action": {
+            "generic": "Verschieben",
+            "file": "Datei verschieben",
+            "folder": "Ordner verschieben"
+        },
         "title": "{{source}} verschieben",
         "description": "Wähle das Ziel aus:",
         "root": "Stammordner",

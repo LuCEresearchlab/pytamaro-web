@@ -317,7 +317,7 @@ describe('IDE', () => {
         .contains('utils.py')
         .closest('[role="treeitem"]');
     utilsItem().find('[aria-label="More actions"]').click({ force: true });
-    utilsItem().find('[aria-label="Delete file"]').click();
+    cy.get('[role="menu"]').find('[aria-label="Delete file"]').click();
     cy.get('[role="dialog"]').contains('button', 'Delete file').click();
     cy.get('[data-testid="file-tree"]').should('not.contain.text', 'utils.py');
 
