@@ -1,19 +1,11 @@
 'use client';
 import { Edge } from '@xyflow/react';
 import { TideNode } from '../../components/tide/cards';
+import { stripComputedData } from './utils';
 
 export interface TideGraphFile {
   nodes: TideNode[];
   edges: Edge[];
-}
-
-function stripComputedData(nodes: TideNode[]): TideNode[] {
-  return nodes.map((node) => {
-    const data = { ...node.data } as unknown as Record<string, unknown>;
-    delete data.tide_node;
-    delete data.outdated;
-    return { ...node, data } as TideNode;
-  });
 }
 
 /**
