@@ -39,6 +39,15 @@ export function getTarget(nodes: TideNode[], edge: Edge) {
   return getNode(nodes, edge.target);
 }
 
+export function stripComputedData(nodes: TideNode[]): TideNode[] {
+  return nodes.map((node) => {
+    const data = { ...node.data } as unknown as Record<string, unknown>;
+    delete data.tide_node;
+    delete data.outdated;
+    return { ...node, data } as TideNode;
+  });
+}
+
 export function getChildren(
   nodes: TideNode[],
   edges: Edge[],

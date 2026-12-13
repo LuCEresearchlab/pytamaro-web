@@ -36,6 +36,7 @@ import {
   compute_node_change,
   getNode,
   getSubTreeFromRoot,
+  stripComputedData,
 } from './utils';
 
 export type DraggedCard = Pick<TamaroCardNode, 'type' | 'data'> & {
@@ -527,7 +528,7 @@ export const useStore = create<StoreType>()(
     {
       name: 'tide-storage',
       partialize: (state) => ({
-        nodes: state.nodes,
+        nodes: stripComputedData(state.nodes),
         edges: state.edges,
       }),
       onRehydrateStorage() {
