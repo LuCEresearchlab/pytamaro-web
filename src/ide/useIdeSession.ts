@@ -17,7 +17,12 @@ import { ToolboxFunction } from '../localStorage/schema';
 import useLocalProfile from '../localStorage/useLocalProfile';
 import { PythonWorkspace } from '../pythonWorkspace';
 import { encodeText, sameBytes, viewKind } from './fileContent';
-import { IdeFile, normalizeWorkspacePath, pathConflicts } from './files';
+import {
+  filePathConflicts,
+  folderPathConflicts,
+  IdeFile,
+  normalizeWorkspacePath,
+} from './files';
 import { IdeFilesPersistence, StoredWorkspace } from './filesPersistence';
 import { IdeWorkspace } from './workspace';
 
@@ -298,7 +303,7 @@ export default function useIdeSession() {
         return false;
       }
       const otherNames = workspace.files().filter((name) => name !== oldName);
-      if (pathConflicts(target, otherNames)) {
+      if (filePathConflicts(target, otherNames)) {
         return false;
       }
       if (!workspace.renameFile(oldName, target)) {
@@ -337,7 +342,7 @@ export default function useIdeSession() {
       if (workspace.folders().includes(path) === true) {
         return false;
       }
-      if (!exists && pathConflicts(path, workspace.files())) {
+      if (!exists && filePathConflicts(path, workspace.files())) {
         return false;
       }
       workspace.setBytes(path, content);
@@ -389,11 +394,14 @@ export default function useIdeSession() {
       }
       const inside = (name: string) => name.startsWith(prefix);
       const moved = workspace.files().filter(inside);
+      // All paths except the folder we're moving and its children
       const others = [
         ...workspace.files().filter((name) => !inside(name)),
-        ...workspace.folders(),
+        ...workspace
+          .folders()
+          .filter((name) => name !== oldPath && !inside(name)),
       ];
-      if (pathConflicts(target, others)) {
+      if (folderPathConflicts(target, others)) {
         return false;
       }
       const rebase = (name: string) => `${target}/${name.slice(prefix.length)}`;
@@ -462,7 +470,7 @@ export default function useIdeSession() {
           return;
         }
         const otherNames = workspace.files().filter((path) => path !== name);
-        if (pathConflicts(name, otherNames)) {
+        if (filePathConflicts(name, otherNames)) {
           return;
         }
         workspace.setBytes(name, content);

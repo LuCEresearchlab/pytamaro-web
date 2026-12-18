@@ -54,21 +54,31 @@ export function baseName(path: string): string {
 }
 
 /**
- * Whether inserting `path` would conflict with an existing path: either it
+ * Whether inserting `file` would conflict with an existing path: either it
  * already exists, or one of the two is a directory prefix of the other.
  */
-export function pathConflicts(
-  path: string,
-  existing: Iterable<string>,
+export function filePathConflicts(file: string, existing: string[]): boolean {
+  return existing.some(
+    (other) =>
+      other === file ||
+      other.startsWith(`${file}/`) ||
+      file.startsWith(`${other}/`),
+  );
+}
+
+/**
+ * Whether inserting a `folder` would conflict with an existing path: either it
+ * already exists, or it would become the parent of another existing path.
+ */
+export function folderPathConflicts(
+  folder: string,
+  existing: string[],
 ): boolean {
-  for (const other of Array.from(existing)) {
-    if (
-      other === path ||
-      other.startsWith(`${path}/`) ||
-      path.startsWith(`${other}/`)
-    ) {
-      return true;
-    }
-  }
-  return false;
+  return existing.some(
+    (other) =>
+      // Moving would overwrite an existing path
+      other === folder ||
+      // The new folder would be a parent of an existing path
+      other.startsWith(`${folder}/`),
+  );
 }
