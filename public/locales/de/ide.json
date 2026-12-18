@@ -14,6 +14,8 @@
     "moreActions": "Weitere Aktionen",
     "closeActions": "Aktionen schließen",
     "closeFileTab": "{{name}} schließen",
+    "collapseAll": "Alle Ordner einklappen",
+    "expandAll": "Alle Ordner ausklappen",
     "activeFileTab": "Datei wird ausgeführt",
     "noFileOpen": "Keine Datei geöffnet",
     "noFileOpenHint": "Öffne eine Datei im Dateimanager, um mit dem Bearbeiten zu beginnen, oder erstelle eine neue.",

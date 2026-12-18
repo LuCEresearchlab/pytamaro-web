@@ -4,6 +4,8 @@ import {
   MoreHoriz,
   NoteAddOutlined,
   Unarchive,
+  UnfoldLess,
+  UnfoldMore,
   UploadFileOutlined,
 } from '@mui/icons-material';
 import {
@@ -22,13 +24,16 @@ import useLocalTranslation from '../../../src/localStorage/useLocalTranslation';
 import SidebarTitle from '../../sidebar/SidebarTitle';
 
 export type FileTreeToolbarProps = {
-  selectedFolder: string;
   disabled: boolean;
+  selectedFolder: string;
   onCreateFile: (parent: string) => void;
   onCreateFolder: (parent: string) => void;
   onPickFiles: (folder: string) => void;
   onDownloadZip: () => void;
   onUploadZip: () => void;
+  allFoldersCollapsed: boolean;
+  onCollapseAll: () => void;
+  onExpandAll: () => void;
 };
 
 /**
@@ -37,13 +42,16 @@ export type FileTreeToolbarProps = {
  * crowd the bar.
  */
 export default function FileTreeToolbar({
-  selectedFolder,
   disabled,
+  selectedFolder,
   onCreateFile,
   onCreateFolder,
   onPickFiles,
   onDownloadZip,
   onUploadZip,
+  allFoldersCollapsed,
+  onCollapseAll,
+  onExpandAll,
 }: FileTreeToolbarProps) {
   const { t } = useLocalTranslation(['ide']);
 
@@ -157,6 +165,17 @@ export default function FileTreeToolbar({
           t('uploadFilesFromZip'),
           <Unarchive fontSize='small' />,
           onUploadZip,
+        )}
+        <Divider sx={{ my: 0.5 }} />
+        {menuItem(
+          'expand-collapse-button',
+          allFoldersCollapsed ? t('expandAll') : t('collapseAll'),
+          allFoldersCollapsed ? (
+            <UnfoldMore fontSize='small' />
+          ) : (
+            <UnfoldLess fontSize='small' />
+          ),
+          allFoldersCollapsed ? onExpandAll : onCollapseAll,
         )}
       </Menu>
     </Box>

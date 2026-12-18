@@ -14,6 +14,8 @@
     "moreActions": "More actions",
     "closeActions": "Close actions",
     "closeFileTab": "Close {{name}}",
+    "collapseAll": "Collapse all folders",
+    "expandAll": "Expand all folders",
     "activeFileTab": "File being executed",
     "noFileOpen": "No file open",
     "noFileOpenHint": "Open a file from the file manager to start editing, or create a new one.",

@@ -156,6 +156,9 @@ export default function IdeFileManager({
 
   const closeMenu = () => setMenuTarget(null);
 
+  const collapseAll = () => setExpandedItems([]);
+  const expandAll = () => setExpandedItems(folderIds);
+
   const askDelete = (path: string, isFolder: boolean) => {
     closeMenu();
     confirm({
@@ -255,6 +258,9 @@ export default function IdeFileManager({
         onPickFiles={dropZone.pickFiles}
         onDownloadZip={onDownloadZip}
         onUploadZip={onUploadZip}
+        allFoldersCollapsed={expandedItems.length === 0}
+        onCollapseAll={collapseAll}
+        onExpandAll={expandAll}
       />
       {loaded && (
         <Box
