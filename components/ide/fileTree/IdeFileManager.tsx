@@ -22,6 +22,7 @@ import FileTreeToolbar from './FileTreeToolbar';
 import InlineNameInput from './InlineNameInput';
 import useFileDropzone from './useFileDropzone';
 import {
+  ancestorFolderIds,
   buildFileForest,
   folderItemId,
   folderItemIds,
@@ -136,12 +137,13 @@ export default function IdeFileManager({
   }, [folderIds]);
 
   const startCreate = (kind: 'file' | 'folder', parent: string) => {
-    if (parent.length > 0) {
-      const itemId = folderItemId(parent);
-      setExpandedItems((previous) =>
-        previous.includes(itemId) ? previous : [...previous, itemId],
+    setExpandedItems((previous) => {
+      const alreadyOpen = new Set(previous);
+      const toOpen = ancestorFolderIds(parent).filter(
+        (itemId) => !alreadyOpen.has(itemId),
       );
-    }
+      return toOpen.length === 0 ? previous : [...previous, ...toOpen];
+    });
     setMenuTarget(null);
     setDraftName('');
     setEdit({ mode: 'create', kind, parent });

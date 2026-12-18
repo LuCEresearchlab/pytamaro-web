@@ -97,6 +97,24 @@ export function joinPath(parent: string, name: string): string {
   return parent.length === 0 ? name : `${parent}/${name}`;
 }
 
+export function ancestorFolderIds(path: string): string[] {
+  if (path.length === 0) {
+    return [];
+  }
+  return path
+    .split('/')
+    .reduce<string[]>(
+      (prefixes, segment) => [
+        ...prefixes,
+        prefixes.length === 0
+          ? segment
+          : joinPath(prefixes[prefixes.length - 1], segment),
+      ],
+      [],
+    )
+    .map(folderItemId);
+}
+
 /**
  * The folder that contains the given path ('' for the workspace root).
  */
